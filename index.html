@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教育現場のための生成AIプロンプト共有ライブラリ</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --tag-bg: #eff6ff;
+      --tag-text: #1e40af;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    header p {
+      margin: 0.25rem 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    /* 検索・絞り込みエリア */
+    .filters {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin: 1.25rem 0;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .filters {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .filters input,
+    .filters select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .result-meta {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* カード一覧 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1rem;
+      padding-bottom: 3rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+      border-color: #cbd5e1;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin: 0 0 0.5rem;
+    }
+
+    .card-preview {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+      flex-grow: 1;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+    }
+
+    .tag.purpose {
+      background: #f0fdf4;
+      color: #166534;
+    }
+
+    .tag.free {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .card-footer {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 0.5rem;
+    }
+
+    /* モーダル（詳細＆実行エリア） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 12px;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .prompt-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 1rem 0 0.4rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .prompt-header label {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: #f8fafc;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    textarea#promptEditor {
+      width: 100%;
+      min-height: 180px;
+      padding: 0.85rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      resize: vertical;
+      background: #f8fafc;
+    }
+
+    textarea#promptEditor:focus {
+      outline: 2px solid var(--primary);
+      background: #fff;
+    }
+
+    /* AI直接起動ボタン群 */
+    .ai-launch-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .ai-launch-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin: 0 0 0.6rem;
+    }
+
+    .ai-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .ai-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+
+
+    .ai-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .ai-btn.recommended {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .badge-rec {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .ai-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin: 0.5rem 0 0;
+    }
+
+    .note-box {
+      margin-top: 1rem;
+      padding: 0.85rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+    }
+
+    /* トースト通知 */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 0.7rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 100;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="container">
+      <h1>教育現場のための生成AIプロンプト共有ライブラリ</h1>
+      <p>探す → その場で微調整 → ワンクリックでAI起動</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filters">
+      <input type="text" id="searchInput" placeholder="キーワード検索（タイトル・本文・自由タグ）">
+      <select id="schoolFilter">
+        <option value="">すべての校種</option>
+      </select>
+      <select id="subjectFilter">
+        <option value="">すべての教科・領域</option>
+      </select>
+      <select id="purposeFilter">
+        <option value="">すべての用途</option>
+      </select>
+    </section>
+
+    <div class="result-meta" id="resultMeta">読み込み中...</div>
+    <section class="grid" id="cardGrid"></section>
+  </main>
+
+  <!-- 詳細モーダル -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <button class="modal-close" id="modalClose" aria-label="閉じる">×</button>
+      <h2 id="modalTitle" style="margin:0 2rem 0.5rem 0; font-size:1.25rem;"></h2>
+      <div class="tags" id="modalTags"></div>
+      <div style="font-size:0.8rem; color:var(--muted);" id="modalMeta"></div>
+
+      <div class="prompt-header">
+        <label for="promptEditor">プロンプト（[ ] の部分などは直接書き換えできます）</label>
+        <div class="btn-group">
+          <button class="btn" id="resetBtn">元に戻す</button>
+          <button class="btn btn-primary" id="copyBtn">コピー</button>
+        </div>
+      </div>
+      <textarea id="promptEditor"></textarea>
+
+      <div class="ai-launch-box">
+        <div class="ai-launch-title">使い方：上の「コピー」を押してから、使いたいAIを開いて貼り付け（Ctrl+V / Cmd+V）してください</div>
+        <div class="ai-buttons" id="aiButtons"></div>
+      </div>
+
+
+      <div id="modalNoteContainer"></div>
+      <div id="modalExtraContainer"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // デプロイ済みのGASウェブアプリURL
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwS4ykBcR0ob6HTV39vnTDaBH_Ik6Wz6viygaoinyIg6ErwOVZngsAFh9FU9bmDlX7Z/exec';
+
+    // 各AIのリンク先（シンプルなトップ画面URLのみ）
+    const AI_SERVICES = [
+      { name: 'Gemini', url: 'https://gemini.google.com/app' },
+      { name: 'ChatGPT', url: 'https://chatgpt.com/' },
+      { name: 'Claude', url: 'https://claude.ai/new' },
+      { name: 'Copilot', url: 'https://copilot.microsoft.com/' },
+      { name: 'Perplexity', url: 'https://www.perplexity.ai/' }
+    ];
+
+    let allPrompts = [];
+    let currentPrompt = null;
+
+    // 初期化
+    async function init() {
+      try {
+        const res = await fetch(GAS_API_URL);
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        allPrompts = data;
+        populateFilters(allPrompts);
+        renderCards(allPrompts);
+      } catch (err) {
+        document.getElementById('resultMeta').textContent = 'データの読み込みに失敗しました。スプレッドシートのシート名やGASの公開設定を確認してください。';
+        console.error(err);
+      }
+    }
+
+    // セレクトボックスの選択肢をデータから自動生成
+    function populateFilters(data) {
+      const addOptions = (selectId, key) => {
+        const set = new Set();
+        data.forEach(item => (item[key] || []).forEach(v => set.add(v)));
+        const select = document.getElementById(selectId);
+        [...set].sort().forEach(val => {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val;
+          select.appendChild(opt);
+        });
+      };
+      addOptions('schoolFilter', 'tags_school');
+      addOptions('subjectFilter', 'tags_subject');
+      addOptions('purposeFilter', 'tags_purpose');
+    }
+
+    // フィルタリング処理
+    function filterData() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const school = document.getElementById('schoolFilter').value;
+      const subject = document.getElementById('subjectFilter').value;
+      const purpose = document.getElementById('purposeFilter').value;
+
+      const filtered = allPrompts.filter(item => {
+        if (school && !item.tags_school.includes(school)) return false;
+        if (subject && !item.tags_subject.includes(subject)) return false;
+        if (purpose && !item.tags_purpose.includes(purpose)) return false;
+        if (q) {
+          const haystack = [
+            item.title, item.prompt_body, item.usage_note, item.author,
+            ...item.tags_free, ...item.tags_subject, ...item.tags_purpose
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      renderCards(filtered);
+    }
+
+    // カード一覧の描画
+    function renderCards(items) {
+      const grid = document.getElementById('cardGrid');
+      const meta = document.getElementById('resultMeta');
+      meta.textContent = `${items.length} 件のプロンプトが見つかりました`;
+
+      if (items.length === 0) {
+        grid.innerHTML = '<p style="color:var(--muted);">公開中のプロンプトがないか、条件に一致するものがありません。</p>';
+        return;
+      }
+
+      grid.innerHTML = items.map(item => `
+      <article class="card" data-id="${escapeHtml(item.id)}">
+        <div class="tags">
+          ${item.tags_school.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+          ${item.tags_subject.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+          ${item.tags_purpose.map(t => `<span class="tag purpose">${escapeHtml(t)}</span>`).join('')}
+        </div>
+        <h3 class="card-title">${escapeHtml(item.title)}</h3>
+        <div class="card-preview">${escapeHtml(item.prompt_body)}</div>
+        <div class="card-footer">
+          <span>投稿: ${escapeHtml(item.author)}</span>
+          <span>${escapeHtml(item.created_at)}</span>
+        </div>
+      </article>
+    `).join('');
+
+      grid.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('click', () => {
+          const found = allPrompts.find(p => p.id === card.dataset.id);
+          if (found) openModal(found);
+        });
+      });
+    }
+
+    // 詳細モーダルを開く
+    function openModal(item) {
+      currentPrompt = item;
+      document.getElementById('modalTitle').textContent = item.title;
+      document.getElementById('modalMeta').textContent = `ID: ${item.id} ｜ 投稿者: ${item.author} ｜ 公開日: ${item.created_at}`;
+
+      const tagsHtml = [
+        ...item.tags_school.map(t => `<span class="tag">${escapeHtml(t)}</span>`),
+        ...item.tags_subject.map(t => `<span class="tag">${escapeHtml(t)}</span>`),
+        ...item.tags_purpose.map(t => `<span class="tag purpose">${escapeHtml(t)}</span>`),
+        ...item.tags_free.map(t => `<span class="tag free">#${escapeHtml(t)}</span>`)
+      ].join('');
+      document.getElementById('modalTags').innerHTML = tagsHtml;
+
+      document.getElementById('promptEditor').value = item.prompt_body;
+
+      // AIリンクボタン（動作確認済みのAIを先頭に＆推奨バッジ付与）
+      const sortedAIs = [...AI_SERVICES].sort((a, b) => {
+        const aRec = item.target_ai.includes(a.name) ? 1 : 0;
+        const bRec = item.target_ai.includes(b.name) ? 1 : 0;
+        return bRec - aRec;
+      });
+
+      const aiButtonsEl = document.getElementById('aiButtons');
+      aiButtonsEl.innerHTML = sortedAIs.map(ai => {
+        const isRec = item.target_ai.includes(ai.name);
+        return `
+        <a class="ai-btn ${isRec ? 'recommended' : ''}" href="${ai.url}" target="_blank" rel="noopener">
+          ${ai.name}を開く ↗ ${isRec ? '<span class="badge-rec">推奨</span>' : ''}
+        </a>
+      `;
+      }).join('');
+
+      // 使い方のコツ
+      const noteEl = document.getElementById('modalNoteContainer');
+      noteEl.innerHTML = item.usage_note
+        ? `<div class="note-box"><strong>使い方のコツ・注意点：</strong>\n${escapeHtml(item.usage_note)}</div>`
+        : '';
+
+      // 将来拡張用（授業案URLや実践記録が入っていれば表示）
+      const extraEl = document.getElementById('modalExtraContainer');
+      let extraHtml = '';
+      if (item.lesson_plan_url) {
+        extraHtml += `<p style="margin-top:1rem;"><a href="${escapeHtml(item.lesson_plan_url)}" target="_blank" rel="noopener">📄 関連する授業案を見る</a></p>`;
+      }
+      if (item.case_study_text) {
+        extraHtml += `<div class="note-box" style="background:#f0f9ff; border-color:#bae6fd;"><strong>実践の模様：</strong>\n${escapeHtml(item.case_study_text)}</div>`;
+      }
+      extraEl.innerHTML = extraHtml;
+
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // イベントリスナー
+    ['searchInput', 'schoolFilter', 'subjectFilter', 'purposeFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', filterData);
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      const ta = document.getElementById('promptEditor');
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) { }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(ta.value).catch(() => { });
+        copied = true;
+      }
+
+      showToast(
+        copied
+          ? 'コピーしました！下のボタンからAIを開いて貼り付けてください'
+          : 'テキストを選択しました。Ctrl+C（Cmd+C）でコピーしてください'
+      );
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (currentPrompt) {
+        document.getElementById('promptEditor').value = currentPrompt.prompt_body;
+        showToast('元のプロンプトに戻しました');
+      }
+    });
+
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    });
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') {
+        document.getElementById('modalBackdrop').classList.remove('open');
+      }
+    });
+
+    init();
+  </script>
+</body>
+
+</html>
